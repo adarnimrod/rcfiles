@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck disable=SC2139
 set -eu
 
 IMAGE='registry.shore.co.il/workbench'
@@ -15,36 +16,52 @@ fail() {
     exit 1
 }
 
-not_from_toolbox() {
-    if in_toolbox
+not_from_workbench() {
+    if in_workbench
     then
         fail 'This command cannot run from within the workbench container.'
     fi
 }
 
-command -v toolbox >/dev/null || fail 'Toolbox is not installed.'
 command -v podman >/dev/null || fail 'Podman is not installed.'
 
+if command -v distrobox >/dev/null 2>&1
+then
+    # shellcheck disable=SC2034
+    CLI=distrobox
+    alias _create="distrobox create --image ${IMAGE} --name ${CONTAINER} --hostname workbench"
+    alias _enter="distrobox enter --name ${CONTAINER} --"
+    alias _enter_exec="exec distrobox enter --name ${CONTAINER} --"
+    alias _rm="distrobox stop ${CONTAINER}"
+elif command -v toolbox >/dev/null 2>&1
+then
+    # shellcheck disable=SC2034
+    CLI=toolbox
+    alias _create="toolbox create --image ${IMAGE}"
+    alias _enter="toolbox run --container ${CONTAINER} --"
+    alias _enter_exec="exec toolbox run --container ${CONTAINER} --"
+    alias _rm="toolbox rm -f ${CONTAINER}"
+else
+    fail "Neither toolbox nor distrobox are installed."
+fi
+
 run() {
-    exec toolbox run --container "$CONTAINER" -- \
-        tmux -L "$TMUX_SOCKET" new-session -As "${1:-$DEFAULT_SESSION}"
+    _enter_exec tmux -L "$TMUX_SOCKET" new-session -As "${1:-$DEFAULT_SESSION}"
 }
 
 _kill() {
-    toolbox run --container "$CONTAINER" -- \
-        tmux -L "$TMUX_SOCKET" kill-session -t "${1:-$DEFAULT_SESSION}"
+    _enter tmux -L "$TMUX_SOCKET" kill-session -t "${1:-$DEFAULT_SESSION}"
 }
 
 list() {
     if is_tmux_running
     then
-        if in_toolbox
+        if in_workbench
         then
             tmux -L "$TMUX_SOCKET" list-sessions | awk -F: '{print $1}'
         elif container_exists
         then
-            toolbox run --container "$CONTAINER" -- \
-                tmux -L "$TMUX_SOCKET" list-sessions | awk -F: '{print $1}'
+            _enter tmux -L "$TMUX_SOCKET" list-sessions | awk -F: '{print $1}'
         fi
     fi
 }
@@ -76,40 +93,39 @@ is_tmux_running() {
 kill_tmux() {
     if is_tmux_running
     then
-        toolbox run --container "$CONTAINER" -- \
-            tmux -L "$TMUX_SOCKET" kill-server
+        _enter tmux -L "$TMUX_SOCKET" kill-server
     fi
 }
 
 kill_server() {
-    not_from_toolbox
+    not_from_workbench
     kill_tmux
-    toolbox rm -f "$CONTAINER"
+    _rm || true
 }
 
 update() {
-    not_from_toolbox
+    not_from_workbench
     if ! is_latest
     then
         kill_server
         podman image prune --filter 'label=com.github.containers.toolbox=true' --force >/dev/null
-        toolbox create --image "$IMAGE"
+        _create
     fi
-    toolbox run --container "$CONTAINER" -- true
+    _enter true
     podman exec -it -w "$HOME" -u "$(whoami)" "$CONTAINER" git Pull
 }
 
 dry_update() {
-    not_from_toolbox
+    not_from_workbench
     podman image pull "$IMAGE" > /dev/null
 }
 
-in_toolbox() {
-    [ "$(hostname)" = 'toolbox' ]
+in_workbench() {
+    [ "$(hostname)" = 'toolbox' ] || [ "$(hostname)" = 'workbench' ]
 }
 
 remove() {
-    not_from_toolbox
+    not_from_workbench
     if container_exists
     then
         podman container rm --force "$CONTAINER"
@@ -132,7 +148,7 @@ fi
 case "${1:-}" in
     -d|--dry-update) dry_update;;
     -h|--help) usage;;
-    -i|--in-workbench) in_toolbox;;
+    -i|--in-workbench) in_workbench;;
     -k|--kill) _kill "${2:-}";;
     -l|--list) list;;
     -r|--rm|--remove) remove;;
