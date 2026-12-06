@@ -63,7 +63,7 @@ _claude() {
         --tmpfs /run/host \
         --tmpfs /home \
         --tmpfs /etc/ssh/ssh_config.d \
-        --ro-bind /etc/resolv.conf "$(readlink /etc/resolv.conf)" \
+        --ro-bind /etc/resolv.conf "$(readlink /etc/resolv.conf || echo /etc/resolv.conf)" \
         --ro-bind "${HOME}/.local/bin" "${HOME}/.local/bin" \
         --ro-bind "${HOME}/.asdf" "${HOME}/.asdf" \
         --ro-bind "${HOME}/.tool-versions" "${HOME}/.tool-versions" \
