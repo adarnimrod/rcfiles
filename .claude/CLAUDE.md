@@ -43,3 +43,8 @@
 
 - /tmp inside the sandbox is not accessible to me. If you want me to access any
   files, put them in `~/Repositories/SchooLinks`.
+
+- No need to update Jira issues with links to opened PRs if the PR description
+  has a link to the Jira issue (the Jira-GitHub integration will do that). Jira
+  issues status updates automatically when a PR is opened, no need to update
+  the status manually.
