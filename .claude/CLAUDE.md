@@ -26,7 +26,8 @@
   take over 30s (`~/.claude/hooks/notify-long-prompt.sh`). Use `/tmp` for temp
   files, `/run/user/1000` is read-only in the sandbox.
 
-- Don't push changes or interact with GitHub without asking me directly first.
+- Don't push changes or make any changes when interacting with GitHub without
+  asking me directly first. Reading from GitHub is OK as part of a session.
 
 - When accessing AWS either directly or through a tool (like OpenTofu or
   Ansible), use the schoolinks-prod-readonly and schoolinks-dev-readonly AWS
@@ -35,3 +36,10 @@
 
 - You have access to the podman socket and the `DOCKER_HOST` environment
   variable points at that socket. When using podman run with `podman --remote`.
+
+- Save tofu plans to `tfplan` in the module. This helps if I need to apply the
+  changes (saves me from creating the plan again). If you need to review the
+  plan, use `tofu show tfplan`.
+
+- /tmp inside the sandbox is not accessible to me. If you want me to access any
+  files, put them in `~/Repositories/SchooLinks`.
