@@ -15,7 +15,7 @@ fail() {
 }
 
 has() {
-    command -v "$1" >/dev/null 2>&1
+    PATH=${PATH}:/sbin:/usr/sbin:/usr/local/sbin command -v "$1" >/dev/null 2>&1
 }
 
 _apt () {
@@ -37,13 +37,16 @@ _flatpak() {
     if [ -n "${DOWNLOAD_ONLY:-}" ]
     then
         flatpak --system update --assumeyes --no-deploy
+        flatpak --user update --assumeyes --no-deploy
     else
         flatpak --system update --assumeyes
         flatpak --system uninstall --unused --assumeyes
+        flatpak --user update --assumeyes
+        flatpak --user uninstall --unused --assumeyes
     fi
 }
 
-fwupd() {
+_fwupd() {
     has fwupdmgr || fail fwupdmgr not found.
     header Updating fwupd
     if [ -n "${DOWNLOAD_ONLY:-}" ]
@@ -83,13 +86,20 @@ _presentation() {
     podman image pull registry.shore.co.il/presentation
 }
 
+_transactional_update() {
+    # There's no download only option. The updates only take affect after a
+    # reboot anyway.
+    sudo transactional-update dist-upgrade
+}
+
 _all() {
     ! has apt-get || _apt
     ! has pkg_add || _pkg_add
+    ! has transactional-update || _transactional_update
     ! has flatpak || _flatpak
     ! { has wb || wb -i; } || _workbench
     ! has podman || _presentation
-    ! has fwupdmgr || fwupd
+    ! has fwupdmgr || _fwupd
 }
 
 list_supported() {
@@ -99,6 +109,7 @@ list_supported() {
     ! has fwupdmgr || echo fwupd
     ! has wb || wb -i || echo workbench
     ! has podman || echo presentation
+    ! has transactional-update || echo transactional-update
     printf '%s' all
 }
 
@@ -130,6 +141,7 @@ else
         workbench|wb) _workbench;;
         pkg|pkg_add) _pkg_add;;
         presentation) _presentation;;
+        transactional-update) _transactional_update;;
         *) usage; exit 1;;
     esac
 fi
