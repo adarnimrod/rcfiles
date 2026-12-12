@@ -5,10 +5,12 @@ download = $(curl) --output $@
 mkd = mkdir -p $$(dirname $@)
 
 .PHONY: all
+all: binaries
 all: secure-templates
 all: ssh-keys
 all: vendored
 
+.PHONY: binaries
 .PHONY: secure-templates
 .PHONY: vendored
 
@@ -100,7 +102,7 @@ secure-templates: .gnupg/trustdb.gpg
 	echo 'D3B913DE36AB5565DCAC91C6A322378C61339ECD:6:' | gpg --import-ownertrust
 	chmod 600 '$@'
 
-.PHONY: claude
+binaries: .local/bin/claude
 claude: .local/bin/claude
 
 .local/bin/claude:

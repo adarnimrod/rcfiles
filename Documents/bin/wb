@@ -113,6 +113,7 @@ update() {
     fi
     _enter true
     podman exec -it -w "$HOME" -u "$(whoami)" "$CONTAINER" git Pull
+    podman exec -it -w "$HOME" -u "$(whoami)" "$CONTAINER" make --directory "$HOME" --always-make binaries
 }
 
 dry_update() {
