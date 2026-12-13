@@ -23,3 +23,7 @@ tf-next () {
     fi
     tf workspace select "$next"
 }
+
+tfs () {
+    tf show -show-sensitive "${1:-tfplan}" | less
+}
