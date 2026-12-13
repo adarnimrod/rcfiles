@@ -137,7 +137,7 @@ else
         all) _all;;
         apt) _apt;;
         flatpak) _flatpak;;
-        fwupd|fwupdmgr) fwupd;;
+        fwupd|fwupdmgr) _fwupd;;
         workbench|wb) _workbench;;
         pkg|pkg_add) _pkg_add;;
         presentation) _presentation;;
