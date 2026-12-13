@@ -30,7 +30,7 @@
   asking me directly first. Reading from GitHub is OK as part of a session.
 
 - When accessing AWS either directly or through a tool (like OpenTofu or
-  Ansible), use the schoolinks-readonly-\* AWS profiles (depending on which
+  Ansible), use the schoolinks-terraformplan-\* AWS profiles (depending on which
   environment you on). If you need to use a different profile, ask directly
   first.
 
