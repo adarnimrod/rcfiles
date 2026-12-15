@@ -6,9 +6,7 @@ export TF_DEBUG=1
 export TF_PLUGIN_CACHE_DIR="${HOME}/.cache/tofu/plugins"
 
 alias hcl2json='json2hcl -reverse'
-alias tfa='tf apply tfplan'
 alias tfaa='tf apply -auto-approve'
-alias tfar='tf apply tfplan && tf plan -out tfplan -refresh-only && tf apply tfplan'
 alias tfp='tf init -backend=false && tf plan -out tfplan'
 alias tfr='tf apply -auto-approve -refresh-only'
 alias tfvf='tf init -backend=false && tf validate && tf fmt -diff'
@@ -22,6 +20,10 @@ tf-next () {
         return 1
     fi
     tf workspace select "$next"
+}
+
+tfa () {
+    tf apply "${1:-tfplan}"
 }
 
 tfs () {
