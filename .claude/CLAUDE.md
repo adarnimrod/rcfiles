@@ -48,3 +48,9 @@
   has a link to the Jira issue (the Jira-GitHub integration will do that). Jira
   issues status updates automatically when a PR is opened, no need to update
   the status manually.
+
+- For every named sessions (specified with --name) except for `scratch`, when
+  creating a new branch in a repo, also create a worktree for the relevant repo
+  with a suffix of the session's name next to the original repo. For example,
+  when in the `big-refactor` session on the `backend` repo, create a
+  `backend-big-refactor` worktree next to the `backend` repo (same directory).
