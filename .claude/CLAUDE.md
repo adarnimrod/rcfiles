@@ -24,7 +24,8 @@
 - To notify me, use `notify-send -a "Claude Code" "<title>" "<body>"` and put
   the session name in the title. A hook already notifies me after prompts that
   take over 30s (`~/.claude/hooks/notify-long-prompt.sh`). Use `/tmp` for temp
-  files, `/run/user/1000` is read-only in the sandbox.
+  files, `/run/user/1000` is read-only in the sandbox. If I asked to notify me,
+  don't send duplicate notifications, just the one explicitly requested.
 
 - Don't push changes or make any changes when interacting with GitHub without
   asking me directly first. Reading from GitHub is OK as part of a session.
@@ -54,3 +55,10 @@
   with a suffix of the session's name next to the original repo. For example,
   when in the `big-refactor` session on the `backend` repo, create a
   `backend-big-refactor` worktree next to the `backend` repo (same directory).
+
+- If you're getting a deny response when accessing AWS with the TerraformPlan
+  role on something that you expect to work, it could be the VPN. You can check
+  by running `curl https://myip.shore.co.il` to get the current IP on the
+  internet and comparing it with `dig +short firezone.schoolinks.com` (the IP
+  address of the VPN server. If they don't match, we're not connected to the
+  VPN.
