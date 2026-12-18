@@ -22,6 +22,45 @@ _claude_session_prune() {
     find "${HOME}/.claude/projects" -mindepth 1 -type d -empty -delete || true
 }
 
+_claude_session_rm() {
+    if [ "$#" -ne 1 ] || [ -z "$1" ]; then
+        echo 'Usage: claude --rm <session-uuid | session-name>' >&2
+        return 2
+    fi
+    claude_dir="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+
+    if printf '%s\n' "$1" | grep -qE '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$'; then
+        transcripts="$(ls "$claude_dir"/projects/*/"$1".jsonl 2>/dev/null)"
+    else
+        # A rename appends a new custom-title record, only the last one counts.
+        transcripts="$(grep -l "\"type\":\"custom-title\",\"customTitle\":\"$1\"" \
+            "$claude_dir"/projects/*/*.jsonl 2>/dev/null |
+            while read -r transcript; do
+                grep -o '"type":"custom-title","customTitle":"[^"]*"' "$transcript" |
+                    tail -n 1 | grep -qF "\"customTitle\":\"$1\"" &&
+                    printf '%s\n' "$transcript"
+            done)"
+    fi
+
+    if [ -z "$transcripts" ]; then
+        echo "session_rm: no session matches '$1'" >&2
+        return 1
+    fi
+    # Names aren't unique, so list the matches instead of guessing.
+    if [ "$(printf '%s\n' "$transcripts" | wc -l)" -gt 1 ]; then
+        echo "session_rm: several sessions are named '$1', use the UUID:" >&2
+        printf '%s\n' "$transcripts" >&2
+        return 1
+    fi
+
+    id="$(basename "$transcripts" .jsonl)"
+    echo "Deleting session $id ($transcripts)"
+    rm -rf "$transcripts" "${transcripts%.jsonl}" \
+        "$claude_dir/file-history/$id" \
+        "$claude_dir/session-env/$id" \
+        "$claude_dir/tasks/$id"
+}
+
 _claude() {
     _sl="$HOME/Repositories/SchooLinks"
     case "$PWD/" in "$_sl"/*) _cd="$PWD" ;; *) _cd="$_sl" ;; esac
@@ -94,6 +133,7 @@ _claude() {
 claude() {
     case "${1:-}" in
         -l|--list) _claude_list;;
+        --rm) shift; _claude_session_rm "$@";;
         prune) _claude_session_prune;;
         ""|agents|attach|auth|auth-mode|doctor|gateway|import|install|logs|mcp|plugin|purge|respawn|rm|setup-token|stop|kill|ultrareview|update|upgrade|-*)
             [ -z "${TMUX:-}" ] || tmux rename-window claude; _claude "$@"; tmux rename-window bash;;
